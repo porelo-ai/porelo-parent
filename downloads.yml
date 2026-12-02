@@ -1,0 +1,55 @@
+# Every outside host this repository's builds and tests fetch from.
+hosts:
+  # The pinned GraalVM comes from here too, through porelo-machines, which holds its pin.
+  - host: github.com
+    kind: file
+    mechanism: pinned_fetch
+    pins:
+      - file: pins/shfmt
+      # Only for a child to refuse.
+      - file: pins/open-graalvm
+
+  - host: repo.maven.apache.org
+    kind: file
+    mechanism: pinned_fetch
+    pins:
+      - file: .mvn/wrapper/maven-wrapper.properties
+        url: distributionUrl
+        sha256: distributionSha256Sum
+
+  # The children the test scripts build read it too.
+  - host: repo.maven.apache.org
+    kind: registry
+    mechanism: none
+    reason: GitHub's cache holds what a build resolved; no second source exists.
+
+  - host: central.sonatype.com
+    kind: registry
+    mechanism: none
+    reason: GitHub's cache holds what a build resolved; no second source exists.
+
+  # gh, deleting old runs.
+  - host: api.github.com
+    kind: api
+    mechanism: none
+    reason: GitHub's own runs, which no other host holds.
+
+  # The task image's base and packages.
+  - host: registry-1.docker.io
+    kind: image
+    mechanism: none
+    reason: Porelo pulls the task image's base itself, by digest; no build of this repository fetches it.
+
+  - host: archive.ubuntu.com
+    kind: package
+    mechanism: none
+    reason: Porelo builds the task image from a context of its own, which holds no shared script.
+
+  - host: security.ubuntu.com
+    kind: package
+    mechanism: none
+    reason: Porelo builds the task image from a context of its own, which holds no shared script.
+
+exempt:
+  - file: porelo.yml
+    reason: Porelo builds it from a context of its own, not the checkout, so it cannot call the shared scripts.

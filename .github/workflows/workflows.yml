@@ -19,7 +19,8 @@ jobs:
   check:
     name: Workflow check
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # One fetch may be tried again for 15 minutes.
+    timeout-minutes: 30
     env:
       # The release tooling this check runs: porelo-buildtools' snapshot, the first to check issue heads, read from
       # Central's snapshots for its group alone (settings.xml's buildtools-snapshots profile).
@@ -45,22 +46,9 @@ jobs:
           key: maven-repository-ci-tools-${{ runner.os }}-${{ env.BUILDTOOLS_VERSION }}-${{ hashFiles('**/pom.xml') }}
           restore-keys: maven-repository-ci-tools-${{ runner.os }}-
 
-      # The wrapper checks its Maven against distributionSha256Sum and installs it only whole, so asking it again after
-      # a failed fetch is a retry; a cached one answers at once.
+      # Its digest is the wrapper's own pin, so a second source may answer when the first does not.
       - name: The wrapper's Maven
-        run: |
-          set -eu
-          for attempt in 1 2 3 4 5; do
-              if JAVA_HOME="$JAVA_HOME_25_X64" ./mvnw -B -q --version >/dev/null; then
-                  break
-              fi
-              if [ "$attempt" = 5 ]; then
-                  echo "::error::the wrapper could not fetch its Maven in 5 attempts"
-                  exit 1
-              fi
-              echo "::warning::the wrapper's Maven did not arrive (attempt $attempt); trying again"
-              sleep $((attempt * 10))
-          done
+        run: bash .github/actions/porelo-fetch/wrapper-dist.sh maven
 
       # The runner's own Java 25, as the Build uses, and the release tooling from this pom's ci-tools profile, a
       # snapshot of porelo-buildtools from Central's snapshots; the filter lets that repository answer only the groups
@@ -75,6 +63,9 @@ jobs:
 
       - name: Every step pinned to a commit
         run: '"$JAVA_HOME_25_X64/bin/java" -cp "$(cat target/cp.txt)" org.fuin.porelo.release.Main check-actions'
+
+      - name: Every fetch through the shared scripts
+        run: '"$JAVA_HOME_25_X64/bin/java" -cp "$(cat target/cp.txt)" org.fuin.porelo.release.Main check-fetches'
 
       # A file that does not load, or names no trigger or no job, is a workflow GitHub would not run.
       - name: Every workflow loads, with its triggers and jobs

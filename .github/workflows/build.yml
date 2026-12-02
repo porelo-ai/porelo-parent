@@ -36,8 +36,8 @@ jobs:
     name: Build
     if: ${{ !(github.event_name == 'workflow_dispatch' && github.event.inputs.publish_only == 'true') }}
     runs-on: ubuntu-24.04
-    # Two GraalVM archives on a cold cache: the pinned one and the open one a child must refuse.
-    timeout-minutes: 20
+    # Two GraalVM archives on a cold cache, and one fetch may be tried again for 15 minutes.
+    timeout-minutes: 35
     permissions:
       contents: read
     steps:
@@ -62,22 +62,9 @@ jobs:
           key: maven-repository-${{ runner.os }}-${{ hashFiles('**/pom.xml', 'test/*.sh') }}
           restore-keys: maven-repository-${{ runner.os }}-
 
-      # The wrapper checks its Maven against distributionSha256Sum and installs it only whole, so asking it again after
-      # a failed fetch is a retry; a cached one answers at once.
+      # Its digest is the wrapper's own pin, so a second source may answer when the first does not.
       - name: The wrapper's Maven
-        run: |
-          set -eu
-          for attempt in 1 2 3 4 5; do
-              if JAVA_HOME="$JAVA_HOME_25_X64" ./mvnw -B -q --version >/dev/null; then
-                  break
-              fi
-              if [ "$attempt" = 5 ]; then
-                  echo "::error::the wrapper could not fetch its Maven in 5 attempts"
-                  exit 1
-              fi
-              echo "::warning::the wrapper's Maven did not arrive (attempt $attempt); trying again"
-              sleep $((attempt * 10))
-          done
+        run: bash .github/actions/porelo-fetch/wrapper-dist.sh maven
 
       # The GraalVM porelo-machines pins at porelo.buildtools.version, checked against its digest, as JAVA_HOME for the
       # rest of the job: the enforcer's floor refuses a JDK open to CVE-2026-114938, the runner's own among them. The
@@ -105,6 +92,9 @@ jobs:
       - name: Build
         run: ./mvnw -B -s settings.xml verify
 
+      - name: Every fetch through the shared scripts
+        run: '"$JAVA_HOME/bin/java" -cp "$(cat target/machines-cp.txt)" org.fuin.porelo.release.Main check-fetches'
+
       # The task image installs the GraalVM porelo-machines pins, by the same archive and digest.
       - name: The task image follows the pinned GraalVM
         env:
@@ -117,20 +107,18 @@ jobs:
         id: open-graalvm-cache
         with:
           path: ~/.cache/porelo-pinned/open-graalvm
-          key: open-graalvm-c6438dee6c3ade2220d40b7ccdcad24b512d30e233e61bb4fc70519522de34ef
+          key: open-graalvm-${{ hashFiles('pins/open-graalvm') }}
 
       - name: A child refuses a JDK open to CVE-2026-114938
         env:
-          CACHE_HIT: ${{ steps.open-graalvm-cache.outputs.cache-hit }}
+          # The job's token, for a download from https://github.com alone; none on a host's forge.
+          PORELO_PINNED_GITHUB_TOKEN: ${{ github.server_url == 'https://github.com' && github.token || '' }}
         run: |
           set -eu
           KEPT="$HOME/.cache/porelo-pinned/open-graalvm/graalvm.tar.gz"
-          if [ "$CACHE_HIT" != true ]; then
-              mkdir -p "$(dirname "$KEPT")"
-              curl -fsSL --retry 5 --retry-all-errors -o "$KEPT" \
-                  "https://github.com/graalvm/graalvm-ce-builds/releases/download/graal-25.5.5.0.3/graalvm-community-jdk-25i5-25.0.5.0.3_linux-x64_bin.tar.gz"
-          fi
-          echo "c6438dee6c3ade2220d40b7ccdcad24b512d30e233e61bb4fc70519522de34ef  $KEPT" | sha256sum -c -
+          . .github/actions/porelo-fetch/pinned.sh
+          read -r url sha256 < pins/open-graalvm || { echo "::error::pins/open-graalvm holds no whole line"; exit 1; }
+          pinned_fetch "$url" "$sha256" "$KEPT"
           mkdir -p "$RUNNER_TEMP/open-graalvm"
           tar -xzf "$KEPT" -C "$RUNNER_TEMP/open-graalvm" --strip-components=1
           test/old-jdk-refused.sh "$RUNNER_TEMP/open-graalvm"
@@ -158,22 +146,25 @@ jobs:
         id: shfmt-cache
         with:
           path: ~/.cache/porelo-pinned/shfmt
-          key: pinned-shfmt-d9fbb2a9c33d13f47e7618cf362a914d029d02a6df124064fff04fd688a745ea
+          key: pinned-shfmt-${{ hashFiles('pins/shfmt') }}
 
       - name: The pinned shfmt
         env:
-          CACHE_HIT: ${{ steps.shfmt-cache.outputs.cache-hit }}
+          # The job's token, for a download from https://github.com alone; none on a host's forge.
+          PORELO_PINNED_GITHUB_TOKEN: ${{ github.server_url == 'https://github.com' && github.token || '' }}
         run: |
           set -eu
           VERSION="$(sed -n 's|^ *<shfmt.version>\(.*\)</shfmt.version>$|\1|p' pom.xml)"
-          [ "$VERSION" = 3.12.0 ] || { echo "::error::pom.xml pins shfmt $VERSION; this step installs 3.12.0"; exit 1; }
+          read -r url sha256 < pins/shfmt || { echo "::error::pins/shfmt holds no whole line"; exit 1; }
+          case "$url" in
+              */"v$VERSION/shfmt_v${VERSION}_linux_amd64") ;;
+              *) echo "::error::pom.xml pins shfmt $VERSION; pins/shfmt names $url"; exit 1 ;;
+          esac
+          # The task image names the same file by the same digest; it cannot read the pin.
+          grep -qF "$sha256" porelo.yml || { echo "::error::porelo.yml does not install the shfmt pins/shfmt names"; exit 1; }
           KEPT="$HOME/.cache/porelo-pinned/shfmt/shfmt"
-          if [ "$CACHE_HIT" != true ]; then
-              mkdir -p "$(dirname "$KEPT")"
-              curl -fsSL --retry 5 --retry-all-errors -o "$KEPT" \
-                  "https://github.com/mvdan/sh/releases/download/v$VERSION/shfmt_v${VERSION}_linux_amd64"
-          fi
-          echo "d9fbb2a9c33d13f47e7618cf362a914d029d02a6df124064fff04fd688a745ea  $KEPT" | sha256sum -c -
+          . .github/actions/porelo-fetch/pinned.sh
+          pinned_fetch "$url" "$sha256" "$KEPT"
           mkdir -p "$RUNNER_TEMP/bin"
           install -m 0755 "$KEPT" "$RUNNER_TEMP/bin/shfmt"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
@@ -183,7 +174,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/porelo-pinned/shfmt
-          key: pinned-shfmt-d9fbb2a9c33d13f47e7618cf362a914d029d02a6df124064fff04fd688a745ea
+          key: pinned-shfmt-${{ hashFiles('pins/shfmt') }}
 
       # A child that names spotless-maven-plugin fails 'validate' on a misformatted shell script.
       - name: A misformatted shell script fails validate
@@ -192,7 +183,8 @@ jobs:
   deploy:
     name: Publish
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # The open GraalVM is 350 MB, fetched and uploaded whole when the mirror lacks it; one fetch may take 15 minutes.
+    timeout-minutes: 35
     needs: [build]
     # Or a dispatch on main with publish_only, where the build is skipped and Publish builds with -DskipTests.
     if: >-
@@ -246,22 +238,9 @@ jobs:
           key: maven-repository-publish-${{ runner.os }}-${{ vars.PORELO_DEPLOY_PROFILE }}-${{ hashFiles('**/pom.xml') }}
           restore-keys: maven-repository-publish-${{ runner.os }}-${{ vars.PORELO_DEPLOY_PROFILE }}-
 
-      # The wrapper checks its Maven against distributionSha256Sum and installs it only whole, so asking it again after
-      # a failed fetch is a retry; a cached one answers at once.
+      # Its digest is the wrapper's own pin, so a second source may answer when the first does not.
       - name: The wrapper's Maven
-        run: |
-          set -eu
-          for attempt in 1 2 3 4 5; do
-              if JAVA_HOME="$JAVA_HOME_25_X64" ./mvnw -B -q --version >/dev/null; then
-                  break
-              fi
-              if [ "$attempt" = 5 ]; then
-                  echo "::error::the wrapper could not fetch its Maven in 5 attempts"
-                  exit 1
-              fi
-              echo "::warning::the wrapper's Maven did not arrive (attempt $attempt); trying again"
-              sleep $((attempt * 10))
-          done
+        run: bash .github/actions/porelo-fetch/wrapper-dist.sh maven
 
       # The GraalVM porelo-machines pins at porelo.buildtools.version, checked against its digest, as JAVA_HOME for the
       # rest of the job: the enforcer's floor refuses a JDK open to CVE-2026-114938, the runner's own among them. The
@@ -305,3 +284,16 @@ jobs:
               *) echo "::error::PORELO_DEPLOY_PROFILE is '$PORELO_DEPLOY_PROFILE', not central-sonatype-release or forge-release"; exit 1 ;;
           esac
           ./mvnw -B -s settings.xml deploy -P"$PORELO_DEPLOY_PROFILE" -Dgpg.signer=bc -Dmaven.deploy.skip=false -DskipPublishing=false $SKIP_TESTS
+
+      # What the mirror already holds is left alone; anything else is fetched from its pinned address, checked against its
+      # digest and uploaded with it. The token reaches the command through its environment alone.
+      - name: The pinned files in the mirror
+        if: github.ref == 'refs/heads/main' && github.server_url == 'https://github.com'
+        env:
+          JF_URL: ${{ vars.JF_URL }}
+          JF_ACCESS_TOKEN: ${{ secrets.JF_ACCESS_TOKEN }}
+        run: |
+          set -eu
+          [ -n "$JF_URL" ] || { echo "::error::variable JF_URL is not set"; exit 1; }
+          [ -n "${JF_ACCESS_TOKEN:+set}" ] || { echo "::error::secret JF_ACCESS_TOKEN is not set"; exit 1; }
+          "$JAVA_HOME/bin/java" -cp "$(cat target/machines-cp.txt)" org.fuin.porelo.release.Main pinned-mirror
