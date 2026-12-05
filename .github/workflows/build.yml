@@ -123,6 +123,10 @@ jobs:
           tar -xzf "$KEPT" -C "$RUNNER_TEMP/open-graalvm" --strip-components=1
           test/old-jdk-refused.sh "$RUNNER_TEMP/open-graalvm"
 
+      # A child that switches a dependency ban on fails on a module naming a banned artifact, and only then.
+      - name: A banned dependency fails validate
+        run: test/banned-dependencies.sh
+
       # The repository was renamed: no tracked file says the old name.
       - name: No file says the old name
         run: test/no-old-name.sh

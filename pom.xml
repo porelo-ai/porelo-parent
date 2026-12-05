@@ -57,6 +57,15 @@
         <!-- A snapshot package's local version is stamped with this. -->
         <maven.build.timestamp.format>yyyyMMdd'T'HHmmss</maven.build.timestamp.format>
 
+        <!-- The dependency bans, each off until a repository sets its property to false; a module that is an
+             exception sets it back to true in its own pom, so the exceptions are a list of poms that only shrinks.
+             Each ban checks a module's own dependencies, never what they bring along. -->
+        <porelo.ban.forge-clients.skip>true</porelo.ban.forge-clients.skip>
+        <porelo.ban.git-tree.skip>true</porelo.ban.git-tree.skip>
+        <porelo.ban.planner-github-store.skip>true</porelo.ban.planner-github-store.skip>
+        <porelo.ban.core-from-tools.skip>true</porelo.ban.core-from-tools.skip>
+        <porelo.ban.core-from-agents.skip>true</porelo.ban.core-from-agents.skip>
+
         <!-- Nothing is published unless a module opts in, which only what another repository or an outsider builds
              against does. Read by maven-deploy-plugin and by central-publishing-maven-plugin. This pom opts itself
              in on its own workflow's command line, so that a child inherits nothing of it: a plugin declared here
@@ -495,6 +504,104 @@
                                     <version>3.6.0</version>
                                     <message>Please use at least Maven 3.6.0 as older versions may cause problems with Java 11+</message>
                                 </requireMavenVersion>
+                            </rules>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>ban-forge-clients</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${porelo.ban.forge-clients.skip}</skip>
+                            <rules>
+                                <bannedDependencies>
+                                    <searchTransitive>false</searchTransitive>
+                                    <excludes>
+                                        <exclude>org.fuin.porelo:porelo-forge-client-*</exclude>
+                                    </excludes>
+                                    <message>A forge client is used only behind a forge adapter: the core reaches a forge through the adapter interfaces.</message>
+                                </bannedDependencies>
+                            </rules>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>ban-git-tree</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${porelo.ban.git-tree.skip}</skip>
+                            <rules>
+                                <bannedDependencies>
+                                    <searchTransitive>false</searchTransitive>
+                                    <excludes>
+                                        <exclude>org.fuin.porelo:porelo-organization-git-tree</exclude>
+                                    </excludes>
+                                    <message>Only what composes the program declares the organization's Git implementation; every other module reaches it through organization access.</message>
+                                </bannedDependencies>
+                            </rules>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>ban-planner-github-store</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${porelo.ban.planner-github-store.skip}</skip>
+                            <rules>
+                                <bannedDependencies>
+                                    <searchTransitive>false</searchTransitive>
+                                    <excludes>
+                                        <exclude>org.fuin.porelo:porelo-planner-store-github</exclude>
+                                    </excludes>
+                                    <message>The planner's GitHub store is reached through the store interface, never named by another store.</message>
+                                </bannedDependencies>
+                            </rules>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>ban-core-from-tools</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${porelo.ban.core-from-tools.skip}</skip>
+                            <rules>
+                                <bannedDependencies>
+                                    <searchTransitive>false</searchTransitive>
+                                    <excludes>
+                                        <exclude>org.fuin.porelo</exclude>
+                                    </excludes>
+                                    <includes>
+                                        <include>org.fuin.porelo:porelo-wire</include>
+                                    </includes>
+                                    <message>A tool beside Porelo talks to it over the wire alone: of Porelo's own artifacts it depends on porelo-wire only.</message>
+                                </bannedDependencies>
+                            </rules>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>ban-core-from-agents</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${porelo.ban.core-from-agents.skip}</skip>
+                            <rules>
+                                <bannedDependencies>
+                                    <searchTransitive>false</searchTransitive>
+                                    <excludes>
+                                        <exclude>org.fuin.porelo</exclude>
+                                    </excludes>
+                                    <includes>
+                                        <include>org.fuin.porelo:porelo-agent-api</include>
+                                        <include>org.fuin.porelo:porelo-wire</include>
+                                        <include>org.fuin.porelo:porelo-acceptance-kit:*:*:test</include>
+                                    </includes>
+                                    <message>An agent builds only against porelo-agent-api and porelo-wire, with porelo-acceptance-kit in test scope.</message>
+                                </bannedDependencies>
                             </rules>
                         </configuration>
                     </execution>
