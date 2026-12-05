@@ -135,6 +135,10 @@ jobs:
       - name: A child can publish
         run: test/child-publishes.sh
 
+      # What a child inherits under the acceptance profile: the kit, and every agent value handed to the scenarios.
+      - name: A child can run the acceptance suite
+        run: test/child-runs-acceptance.sh
+
       # What a child inherits under the forge profile: an unsigned snapshot deploy to MAVEN_SNAPSHOTS_URL, if it opts in.
       - name: A child can deploy to a forge
         run: test/child-deploys-to-forge.sh

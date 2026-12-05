@@ -120,6 +120,19 @@
         <junit.version>5.14.2</junit.version>
         <snakeyaml.version>2.7</snakeyaml.version>
         <sshj.version>0.40.0</sshj.version>
+
+        <!-- What an agent repository says about its agent, for the acceptance profile: each is passed to the
+             scenarios as the system property of the same name; an empty one arrives as "", which the kit takes as
+             unset and refuses naming it where a scenario needs it. 'porelo.agent.tags' is Cucumber's tag expression. -->
+        <porelo.agent.name/>
+        <porelo.agent.label/>
+        <porelo.agent.package/>
+        <porelo.agent.provider/>
+        <porelo.agent.refused-host/>
+        <porelo.agent.declared-host/>
+        <porelo.agent.bill.tree/>
+        <porelo.agent.bill.cli/>
+        <porelo.agent.tags/>
     </properties>
 
     <!-- What every Porelo repository resolves the same way. JUnit as one set, so that Jupiter, the platform and the
@@ -820,6 +833,104 @@
                         </plugin>
                     </plugins>
                 </pluginManagement>
+            </build>
+        </profile>
+
+        <!-- The acceptance suite of an agent repository: what a person does at a terminal with the agent, run
+             against a real machine through Porelo's published kit. Off unless a host is named, so the ordinary
+             build neither resolves the kit nor compiles src/acceptance:
+
+               ./mvnw -s settings.xml verify -Dporelo.acceptance.host=<machine> \
+                   -Dporelo.acceptance.user=acceptance -Dporelo.acceptance.key=<key>
+
+             A repository sets 'porelo.kit.version' (the kit built against the porelo-machines this parent
+             manages) and the 'porelo.agent.*' values above, and repeats nothing else. Its own source root rather
+             than src/test: these are integration tests that rent a machine. -->
+
+        <profile>
+            <id>acceptance</id>
+            <activation>
+                <property>
+                    <name>porelo.acceptance.host</name>
+                </property>
+            </activation>
+            <properties>
+                <porelo.acceptance.user>acceptance</porelo.acceptance.user>
+                <porelo.acceptance.key/>
+                <porelo.acceptance.as/>
+            </properties>
+            <dependencies>
+                <!-- test: brings Cucumber, the JUnit platform, the ssh client and AssertJ. -->
+                <dependency>
+                    <groupId>org.fuin.porelo</groupId>
+                    <artifactId>porelo-acceptance-kit</artifactId>
+                    <version>${porelo.kit.version}</version>
+                    <scope>test</scope>
+                </dependency>
+            </dependencies>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>build-helper-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>acceptance-sources</id>
+                                <phase>generate-test-sources</phase>
+                                <goals>
+                                    <goal>add-test-source</goal>
+                                    <goal>add-test-resource</goal>
+                                </goals>
+                                <configuration>
+                                    <sources>
+                                        <source>src/acceptance/java</source>
+                                    </sources>
+                                    <resources>
+                                        <resource>
+                                            <directory>src/acceptance/resources</directory>
+                                        </resource>
+                                    </resources>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-failsafe-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <goals>
+                                    <goal>integration-test</goal>
+                                    <goal>verify</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                        <configuration>
+                            <systemPropertyVariables>
+                                <porelo.acceptance.host>${porelo.acceptance.host}</porelo.acceptance.host>
+                                <porelo.acceptance.user>${porelo.acceptance.user}</porelo.acceptance.user>
+                                <porelo.acceptance.as>${porelo.acceptance.as}</porelo.acceptance.as>
+                                <porelo.acceptance.key>${porelo.acceptance.key}</porelo.acceptance.key>
+                                <!-- Repository-relative, so an annotation lands on the feature file. -->
+                                <porelo.acceptance.features>src/acceptance/resources/</porelo.acceptance.features>
+                                <cucumber.plugin>pretty, html:target/acceptance.html, json:target/acceptance.json, org.fuin.porelo.acceptance.GitHubReport</cucumber.plugin>
+                                <porelo.agent.name>${porelo.agent.name}</porelo.agent.name>
+                                <porelo.agent.label>${porelo.agent.label}</porelo.agent.label>
+                                <porelo.agent.package>${porelo.agent.package}</porelo.agent.package>
+                                <porelo.agent.provider>${porelo.agent.provider}</porelo.agent.provider>
+                                <porelo.agent.refused-host>${porelo.agent.refused-host}</porelo.agent.refused-host>
+                                <porelo.agent.declared-host>${porelo.agent.declared-host}</porelo.agent.declared-host>
+                                <porelo.agent.bill.tree>${porelo.agent.bill.tree}</porelo.agent.bill.tree>
+                                <porelo.agent.bill.cli>${porelo.agent.bill.cli}</porelo.agent.bill.cli>
+                                <cucumber.filter.tags>${porelo.agent.tags}</cucumber.filter.tags>
+                            </systemPropertyVariables>
+                            <!-- A key the provider does not know, for the scenario whose provider refuses it. -->
+                            <environmentVariables>
+                                <PORELO_E2E_REFUSED_KEY>porelo-acceptance-not-a-key</PORELO_E2E_REFUSED_KEY>
+                            </environmentVariables>
+                        </configuration>
+                    </plugin>
+                </plugins>
             </build>
         </profile>
 
