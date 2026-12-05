@@ -139,6 +139,10 @@ jobs:
       - name: A misformatted Java file fails validate
         run: test/misformatted-java-fails.sh
 
+      # NullAway checks every package under nullaway.annotated.packages: a nullable dereference fails, marked or not.
+      - name: An unmarked package is checked for nullness
+        run: test/unmarked-package-fails.sh
+
       # The shfmt the pom pins, which Spotless does not download, kept by the digest its release names: fetched only on
       # a miss, and checked against the digest after a hit too. A moved pin gives a new key; the old entry is read no
       # more and GitHub drops it seven days after its last read.
