@@ -21,6 +21,11 @@ packages counts as annotated too, so its unannotated returns are taken as non-nu
 Error Prone runs with every check off except NullAway and Finally, both errors: a `return`, `throw`, `break` or
 `continue` that leaves a `finally` block fails the compile of main code, naming the file and line.
 
+## ArchUnit
+
+ArchUnit is managed here at one version, `archunit.version`, ahead of any imported BOM: a repository declares
+`archunit` or `archunit-junit5` in test scope without a version and takes none from elsewhere.
+
 ## Dependency bans
 
 Five bans keep a module from naming what it may reach only through an interface. Each is off until a repository

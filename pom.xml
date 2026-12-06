@@ -105,6 +105,8 @@
         <nullaway.annotated.packages>org.fuin.porelo</nullaway.annotated.packages>
 
         <!-- Third-party libraries more than one repository uses. -->
+        <!-- The one ArchUnit version every repository's tests use, managed below so no imported BOM decides it. -->
+        <archunit.version>1.4.2</archunit.version>
         <bouncycastle.version>1.85.2</bouncycastle.version>
         <cucumber.version>7.34.8</cucumber.version>
         <!-- 3.18.0, past GHSA-j288-q9x7-2f5v: cyclonedx-core-java brings it, and the fuin BOM a repository may import
@@ -173,6 +175,18 @@
                 <groupId>org.apache.commons</groupId>
                 <artifactId>commons-lang3</artifactId>
                 <version>${commons-lang3.version}</version>
+            </dependency>
+            <!-- ArchUnit for the architecture tests, in the managed list so an imported BOM cannot move it; a
+                 repository names it with scope test and no version. -->
+            <dependency>
+                <groupId>com.tngtech.archunit</groupId>
+                <artifactId>archunit</artifactId>
+                <version>${archunit.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.tngtech.archunit</groupId>
+                <artifactId>archunit-junit5</artifactId>
+                <version>${archunit.version}</version>
             </dependency>
 
             <!-- What the acceptance kit is built with, so a consumer adding a step of its own

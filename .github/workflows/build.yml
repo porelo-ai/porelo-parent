@@ -139,6 +139,10 @@ jobs:
       - name: A child can run the acceptance suite
         run: test/child-runs-acceptance.sh
 
+      # What a child resolves for ArchUnit: this pom's version, even beside an imported BOM holding another.
+      - name: A child resolves one ArchUnit version
+        run: test/child-uses-parent-archunit.sh
+
       # What a child inherits under the forge profile: an unsigned snapshot deploy to MAVEN_SNAPSHOTS_URL, if it opts in.
       - name: A child can deploy to a forge
         run: test/child-deploys-to-forge.sh
