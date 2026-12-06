@@ -172,6 +172,10 @@ jobs:
       - name: A return from a finally block fails the compile
         run: test/finally-return-fails.sh
 
+      # The resolver waits out Maven Central's rate limit, by the settings every ./mvnw call reads.
+      - name: Maven waits out a rate limit
+        run: test/maven-retry.sh
+
       # The shfmt the pom pins, which Spotless does not download, kept by the digest its release names: fetched only on
       # a miss, and checked against the digest after a hit too. A moved pin gives a new key; the old entry is read no
       # more and GitHub drops it seven days after its last read.
