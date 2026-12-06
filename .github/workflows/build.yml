@@ -95,6 +95,11 @@ jobs:
       - name: Every fetch through the shared scripts
         run: '"$JAVA_HOME/bin/java" -cp "$(cat target/machines-cp.txt)" org.fuin.porelo.release.Main check-fetches'
 
+      # The files every Porelo repository holds alike (.editorconfig, the shared porelo-fetch scripts) are the
+      # channel's copy, byte for byte.
+      - name: The shared files are the channel's
+        run: '"$JAVA_HOME/bin/java" -cp "$(cat target/machines-cp.txt)" org.fuin.porelo.release.Main check-shared .editorconfig'
+
       # The task image installs the GraalVM porelo-machines pins, by the same archive and digest.
       - name: The task image follows the pinned GraalVM
         env:
