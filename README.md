@@ -18,6 +18,14 @@ repository whose code lies under another package names it in that property, sinc
 packages are checked and nothing warns; `nullaway.args` takes further options. A library jar's class under those
 packages counts as annotated too, so its unannotated returns are taken as non-null.
 
+A line that narrows this is refused at `validate`, naming it: a `nullaway.args` that switches NullAway off or down
+(`-Xep:NullAway:OFF`, `WARN`, `SUPPRESS`, `-XepOpt:NullAway:OnlyNullMarked=true`) or excludes paths, and a
+`nullaway.annotated.packages` that is empty or not a comma-separated list of package names. A repository that must
+narrow it sets `nullaway.narrowing.reason` to a non-empty text, which then stands in its pom as its visible, reviewable
+choice. Java the build itself generates under `target/generated-sources` is not checked, by path, so a generator
+upgrade cannot break a repository's compile; every hand-written package under `nullaway.annotated.packages`,
+`@NullMarked` or not, is still checked.
+
 Error Prone runs with every check off except NullAway and Finally, both errors: a `return`, `throw`, `break` or
 `continue` that leaves a `finally` block fails the compile of main code, naming the file and line.
 

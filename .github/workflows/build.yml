@@ -160,6 +160,14 @@ jobs:
       - name: An unmarked package is checked for nullness
         run: test/unmarked-package-fails.sh
 
+      # A child cannot narrow the nullness check without a nullaway.narrowing.reason of its own.
+      - name: A narrowed nullness check is refused
+        run: test/nullaway-narrowing-refused.sh
+
+      # Java generated under target/generated-sources is not checked by NullAway; the same code written by hand is.
+      - name: Generated sources are not checked for nullness
+        run: test/generated-sources-unchecked.sh
+
       # Error Prone's Finally check is an error: a return from a finally block fails to compile.
       - name: A return from a finally block fails the compile
         run: test/finally-return-fails.sh
