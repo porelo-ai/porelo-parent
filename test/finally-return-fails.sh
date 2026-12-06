@@ -21,6 +21,8 @@ child() {
     for package in code comp; do
         echo "--add-opens jdk.compiler/com.sun.tools.javac.$package=ALL-UNNAMED"
     done >>"$BASE/$1/.mvn/jvm.config"
+    # The resolver waits out Central's rate limit here too, as in the parent's own Maven calls.
+    grep -h 'retryHandler' "$ROOT/.mvn/jvm.config" >>"$BASE/$1/.mvn/jvm.config"
     cat >"$BASE/$1/pom.xml" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0">

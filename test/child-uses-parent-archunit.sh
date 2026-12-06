@@ -95,16 +95,21 @@ if not expected:
 projects = ET.parse(sys.argv[1]).getroot()
 root = next(p for p in projects.findall("m:project", ns) if p.findtext("m:artifactId", "", ns) == "child")
 failed = False
+found = 0
 for section in ("m:dependencies", "m:dependencyManagement/m:dependencies"):
     for dep in root.findall(section + "/m:dependency", ns):
         if dep.findtext("m:groupId", "", ns) != "com.tngtech.archunit":
             continue
         artifact = dep.findtext("m:artifactId", "", ns)
         version = dep.findtext("m:version", "", ns)
+        found += 1
         if version == expected:
             print("OK    " + artifact + " resolves to " + version + " in " + section)
         else:
             print("FAULT " + artifact + " resolves to " + version + " in " + section + ", not " + expected)
             failed = True
+if found == 0:
+    print("FAULT the child's effective pom names no ArchUnit artifact")
+    failed = True
 sys.exit(1 if failed else 0)
 EOF

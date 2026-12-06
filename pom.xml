@@ -551,8 +551,8 @@
                                      has no condition on another property, so it cannot say 'unless a reason is set'. The
                                      expressions are interpolated from the child's properties before the rule reads them. -->
                                 <evaluateBeanshell>
-                                    <condition>"${nullaway.narrowing.reason}".trim().length() > 0 || (!"${nullaway.args}".matches("(?s).*(-Xep:NullAway:(OFF|WARN|SUPPRESS)|-XepOpt:NullAway:OnlyNullMarked=true|-XepExcludedPaths).*") &amp;&amp; "${nullaway.annotated.packages}".matches("[A-Za-z_]\\w*(\\.[A-Za-z_]\\w*)*(,[A-Za-z_]\\w*(\\.[A-Za-z_]\\w*)*)*"))</condition>
-                                    <message>NullAway is narrowed: nullaway.args is '${nullaway.args}' and nullaway.annotated.packages is '${nullaway.annotated.packages}'. Neither may switch NullAway off or down, exclude paths, or be empty or other than a comma-separated list of package names, unless nullaway.narrowing.reason in this pom states why.</message>
+                                    <condition>"${nullaway.narrowing.reason}".trim().length() > 0 || (!"${nullaway.args}".matches("(?s).*(-Xep:NullAway:(OFF|WARN|SUPPRESS)|-XepOpt:NullAway:OnlyNullMarked=true|-XepExcludedPaths|-Xep:Finally:(OFF|WARN|SUGGESTION)).*") &amp;&amp; "${nullaway.annotated.packages}".matches("[A-Za-z_]\\w*(\\.[A-Za-z_]\\w*)*(,[A-Za-z_]\\w*(\\.[A-Za-z_]\\w*)*)*"))</condition>
+                                    <message>NullAway is narrowed: nullaway.args is '${nullaway.args}' and nullaway.annotated.packages is '${nullaway.annotated.packages}'. Neither may switch NullAway or the Finally check off or down, exclude paths, or be empty or other than a comma-separated list of package names, unless nullaway.narrowing.reason in this pom states why.</message>
                                 </evaluateBeanshell>
                             </rules>
                         </configuration>

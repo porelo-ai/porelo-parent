@@ -24,6 +24,8 @@ child() {
     for package in code comp; do
         echo "--add-opens jdk.compiler/com.sun.tools.javac.$package=ALL-UNNAMED"
     done >>"$BASE/$1/.mvn/jvm.config"
+    # The resolver waits out Central's rate limit here too, as in the parent's own Maven calls.
+    grep -h 'retryHandler' "$ROOT/.mvn/jvm.config" >>"$BASE/$1/.mvn/jvm.config"
     cat >"$BASE/$1/pom.xml" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0">
@@ -118,6 +120,7 @@ refused warn "nullaway.args with NullAway:WARN" '<nullaway.args>-Xep:NullAway:WA
 refused after "nullaway.args with NullAway:OFF after another option" \
     '<nullaway.args>-XepOpt:NullAway:ExcludedFieldAnnotations=a.B -Xep:NullAway:OFF</nullaway.args>'
 refused onlymarked "nullaway.args with OnlyNullMarked=true" '<nullaway.args>-XepOpt:NullAway:OnlyNullMarked=true</nullaway.args>'
+refused finally "nullaway.args with Finally:OFF" '<nullaway.args>-Xep:Finally:OFF</nullaway.args>'
 refused empty "an empty nullaway.annotated.packages" '<nullaway.annotated.packages></nullaway.annotated.packages>'
 refused notlist "a nullaway.annotated.packages that is not a list of package names" \
     '<nullaway.annotated.packages>org.fuin.porelo; rm</nullaway.annotated.packages>'
@@ -130,6 +133,6 @@ accepted harmless "a harmless nullaway.args" '<nullaway.args>-XepOpt:NullAway:Ex
 accepted list "a list of package names" '<nullaway.annotated.packages>org.fuin.porelo,org.example</nullaway.annotated.packages>'
 
 [ "$FAULTS" -eq 0 ] || {
-    echo "FAULT $FAULTS of 11 cases"
+    echo "FAULT $FAULTS of 12 cases"
     exit 1
 }
