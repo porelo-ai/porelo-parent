@@ -49,14 +49,26 @@ organization member's token reads it.
 
 ## The acceptance run of an agent repository
 
-The profile `acceptance` is active when `porelo.acceptance.host` is set, and not otherwise, so the ordinary build
-neither resolves the kit nor compiles `src/acceptance`. It adds `porelo-acceptance-kit` in test scope at
-`porelo.kit.version` (the repository sets it), the source and resource roots `src/acceptance/java` and
-`src/acceptance/resources`, and a Failsafe run that passes the host, `porelo.acceptance.user` (default `acceptance`),
-`porelo.acceptance.as`, `porelo.acceptance.key` (no default: the key's file, or its text in the environment variable `PORELO_ACCEPTANCE_KEY`; with neither the kit refuses to start), the feature root and the report
-plugins to the scenarios.
+The profile `acceptance` activates by itself only in a module that has `src/acceptance/java` and is given a non-empty
+`porelo.acceptance.host`, both. So the ordinary build neither resolves the kit nor compiles `src/acceptance`, and
+porelo, which runs a suite of its own under the same host property, is not given the kit. Naming the profile with
+`-Pacceptance` turns it on without that check. It adds:
+
+- `porelo-acceptance-kit` in test scope at `porelo.kit.version`, which the repository sets;
+- the source and resource roots `src/acceptance/java` and `src/acceptance/resources`, in the build-helper execution
+  `porelo-acceptance-sources`;
+- the Failsafe execution `porelo-acceptance`. It passes the scenarios the host, `porelo.acceptance.user` (default
+  `acceptance`), `porelo.acceptance.as`, `porelo.acceptance.key`, the feature root and the report plugins.
+
+Both executions carry names of their own, so neither merges with an execution of the repository's own, and the
+Failsafe settings hold for this execution alone.
+
+`porelo.acceptance.key` has no default. It names the key's file, or the kit reads the key's text from the environment
+variable `PORELO_ACCEPTANCE_KEY`; with neither the kit refuses to start. Never put the key's text into a Maven property,
+not even through `${env.…}`: Failsafe writes every system property into its reports and its files for the fork.
 
 A repository names its agent's values as Maven properties and repeats nothing else: `porelo.agent.name`, `.label`,
 `.package`, `.provider`, `.refused-host`, `.declared-host`, `.bill.tree` and `.bill.cli`, each passed as the system
-property of the same name, and `porelo.agent.tags`, passed as `cucumber.filter.tags`. A property left empty arrives as an empty value, which the kit
-takes as unset and refuses naming it where a scenario needs it; an empty `porelo.agent.tags` selects every scenario.
+property of the same name, and `porelo.agent.tags`, passed as `cucumber.filter.tags`. A property left empty arrives as
+an empty value, which the kit takes as unset and refuses, naming it, where a scenario needs it; an empty
+`porelo.agent.tags` selects every scenario.

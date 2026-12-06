@@ -837,8 +837,10 @@
         </profile>
 
         <!-- The acceptance suite of an agent repository: what a person does at a terminal with the agent, run
-             against a real machine through Porelo's published kit. Off unless a host is named, so the ordinary
-             build neither resolves the kit nor compiles src/acceptance:
+             against a real machine through Porelo's published kit. On only where a host is named and the module
+             has src/acceptance/java, both, so the ordinary build neither resolves the kit nor compiles
+             src/acceptance, and a repository that runs a suite of its own under the same host property (porelo
+             itself) is not given the kit:
 
                ./mvnw -s settings.xml verify -Dporelo.acceptance.host=<machine> \
                    -Dporelo.acceptance.user=acceptance -Dporelo.acceptance.key=<key>
@@ -850,9 +852,13 @@
         <profile>
             <id>acceptance</id>
             <activation>
+                <!-- Both must hold (Maven 3.2.2 and later). -->
                 <property>
                     <name>porelo.acceptance.host</name>
                 </property>
+                <file>
+                    <exists>${basedir}/src/acceptance/java</exists>
+                </file>
             </activation>
             <properties>
                 <porelo.acceptance.user>acceptance</porelo.acceptance.user>
@@ -875,7 +881,8 @@
                         <artifactId>build-helper-maven-plugin</artifactId>
                         <executions>
                             <execution>
-                                <id>acceptance-sources</id>
+                                <!-- Named for this profile, so it merges with no execution of a child's own. -->
+                                <id>porelo-acceptance-sources</id>
                                 <phase>generate-test-sources</phase>
                                 <goals>
                                     <goal>add-test-source</goal>
@@ -898,37 +905,43 @@
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-failsafe-plugin</artifactId>
                         <executions>
+                            <!-- Named, and configured here rather than for the plugin, so it merges with no
+                                 execution of a child's own and leaves a child's other Failsafe runs as they are. -->
                             <execution>
+                                <id>porelo-acceptance</id>
                                 <goals>
                                     <goal>integration-test</goal>
                                     <goal>verify</goal>
                                 </goals>
+                                <configuration>
+                                    <systemPropertyVariables>
+                                        <porelo.acceptance.host>${porelo.acceptance.host}</porelo.acceptance.host>
+                                        <porelo.acceptance.user>${porelo.acceptance.user}</porelo.acceptance.user>
+                                        <porelo.acceptance.as>${porelo.acceptance.as}</porelo.acceptance.as>
+                                        <!-- A path: Failsafe writes every system property into its reports, so
+                                             a key's text never goes here. -->
+                                        <porelo.acceptance.key>${porelo.acceptance.key}</porelo.acceptance.key>
+                                        <!-- Repository-relative, so an annotation lands on the feature file. -->
+                                        <porelo.acceptance.features>src/acceptance/resources/</porelo.acceptance.features>
+                                        <cucumber.plugin>pretty, html:target/acceptance.html, json:target/acceptance.json, org.fuin.porelo.acceptance.GitHubReport</cucumber.plugin>
+                                        <porelo.agent.name>${porelo.agent.name}</porelo.agent.name>
+                                        <porelo.agent.label>${porelo.agent.label}</porelo.agent.label>
+                                        <porelo.agent.package>${porelo.agent.package}</porelo.agent.package>
+                                        <porelo.agent.provider>${porelo.agent.provider}</porelo.agent.provider>
+                                        <porelo.agent.refused-host>${porelo.agent.refused-host}</porelo.agent.refused-host>
+                                        <porelo.agent.declared-host>${porelo.agent.declared-host}</porelo.agent.declared-host>
+                                        <porelo.agent.bill.tree>${porelo.agent.bill.tree}</porelo.agent.bill.tree>
+                                        <porelo.agent.bill.cli>${porelo.agent.bill.cli}</porelo.agent.bill.cli>
+                                        <cucumber.filter.tags>${porelo.agent.tags}</cucumber.filter.tags>
+                                    </systemPropertyVariables>
+                                    <!-- A key the provider does not know, for the scenario whose provider refuses
+                                         it. -->
+                                    <environmentVariables>
+                                        <PORELO_E2E_REFUSED_KEY>porelo-acceptance-not-a-key</PORELO_E2E_REFUSED_KEY>
+                                    </environmentVariables>
+                                </configuration>
                             </execution>
                         </executions>
-                        <configuration>
-                            <systemPropertyVariables>
-                                <porelo.acceptance.host>${porelo.acceptance.host}</porelo.acceptance.host>
-                                <porelo.acceptance.user>${porelo.acceptance.user}</porelo.acceptance.user>
-                                <porelo.acceptance.as>${porelo.acceptance.as}</porelo.acceptance.as>
-                                <porelo.acceptance.key>${porelo.acceptance.key}</porelo.acceptance.key>
-                                <!-- Repository-relative, so an annotation lands on the feature file. -->
-                                <porelo.acceptance.features>src/acceptance/resources/</porelo.acceptance.features>
-                                <cucumber.plugin>pretty, html:target/acceptance.html, json:target/acceptance.json, org.fuin.porelo.acceptance.GitHubReport</cucumber.plugin>
-                                <porelo.agent.name>${porelo.agent.name}</porelo.agent.name>
-                                <porelo.agent.label>${porelo.agent.label}</porelo.agent.label>
-                                <porelo.agent.package>${porelo.agent.package}</porelo.agent.package>
-                                <porelo.agent.provider>${porelo.agent.provider}</porelo.agent.provider>
-                                <porelo.agent.refused-host>${porelo.agent.refused-host}</porelo.agent.refused-host>
-                                <porelo.agent.declared-host>${porelo.agent.declared-host}</porelo.agent.declared-host>
-                                <porelo.agent.bill.tree>${porelo.agent.bill.tree}</porelo.agent.bill.tree>
-                                <porelo.agent.bill.cli>${porelo.agent.bill.cli}</porelo.agent.bill.cli>
-                                <cucumber.filter.tags>${porelo.agent.tags}</cucumber.filter.tags>
-                            </systemPropertyVariables>
-                            <!-- A key the provider does not know, for the scenario whose provider refuses it. -->
-                            <environmentVariables>
-                                <PORELO_E2E_REFUSED_KEY>porelo-acceptance-not-a-key</PORELO_E2E_REFUSED_KEY>
-                            </environmentVariables>
-                        </configuration>
                     </plugin>
                 </plugins>
             </build>
