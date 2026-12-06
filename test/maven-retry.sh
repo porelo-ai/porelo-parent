@@ -5,15 +5,15 @@ set -eu
 cd "$(dirname "$0")/.."
 faults=0
 for setting in \
-	-Daether.connector.http.retryHandler.count=8 \
-	-Daether.connector.http.retryHandler.interval=15000 \
-	-Daether.connector.http.retryHandler.intervalMax=120000 \
-	-Daether.connector.http.retryHandler.serviceUnavailable=429,503; do
-	if grep -qxF -- "$setting" .mvn/jvm.config; then
-		echo "OK    $setting"
-	else
-		echo "FAULT .mvn/jvm.config lacks $setting"
-		faults=$((faults + 1))
-	fi
+    -Daether.connector.http.retryHandler.count=8 \
+    -Daether.connector.http.retryHandler.interval=15000 \
+    -Daether.connector.http.retryHandler.intervalMax=120000 \
+    -Daether.connector.http.retryHandler.serviceUnavailable=429,503; do
+    if grep -qxF -- "$setting" .mvn/jvm.config; then
+        echo "OK    $setting"
+    else
+        echo "FAULT .mvn/jvm.config lacks $setting"
+        faults=$((faults + 1))
+    fi
 done
 [ "$faults" -eq 0 ] || exit 1

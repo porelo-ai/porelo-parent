@@ -11,7 +11,7 @@ VERSION="$(sed -n 's|^    <version>\(.*\)</version>$|\1|p' pom.xml | head -1)"
 CHILD="$ROOT/target/child-publishes"
 rm -rf "$CHILD"
 mkdir -p "$CHILD"
-cat > "$CHILD/pom.xml" <<EOF
+cat >"$CHILD/pom.xml" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0">
     <modelVersion>4.0.0</modelVersion>

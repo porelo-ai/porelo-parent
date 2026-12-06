@@ -4,7 +4,7 @@
 #
 # Run from the repository root: test/no-old-name.sh
 set -eu
-if git grep -n -I -i 's[o]kar' -- . ; then
+if git grep -n -I -i 's[o]kar' -- .; then
     echo "FAULT the tracked files above still say the old name"
     exit 1
 fi

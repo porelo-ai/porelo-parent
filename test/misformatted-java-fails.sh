@@ -15,7 +15,7 @@ FAULTS=0
 # child NAME PLUGINS: a child project of this pom under $BASE/NAME, with PLUGINS as its <build><plugins>.
 child() {
     mkdir -p "$BASE/$1/src/main/java/example"
-    cat > "$BASE/$1/pom.xml" <<EOF
+    cat >"$BASE/$1/pom.xml" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0">
     <modelVersion>4.0.0</modelVersion>
@@ -36,7 +36,7 @@ EOF
 
 # Formatted as google-java-format --aosp prints it.
 formatted() {
-    cat > "$BASE/$1/src/main/java/example/Formatted.java" <<'EOF'
+    cat >"$BASE/$1/src/main/java/example/Formatted.java" <<'EOF'
 package example;
 
 /** A class as the formatter leaves it. */
@@ -60,7 +60,7 @@ EOF
 
 # Two-space indents, a brace on its own line and a statement run together: what the AOSP style refuses.
 misformatted() {
-    cat > "$BASE/$1/src/main/java/example/Misformatted.java" <<'EOF'
+    cat >"$BASE/$1/src/main/java/example/Misformatted.java" <<'EOF'
 package example;
 
 /** A class indented against the style. */
@@ -82,7 +82,7 @@ SPOTLESS='
 
 # validate NAME: runs 'validate' on the child, its output in $BASE/NAME.log; the exit code is Maven's.
 validate() {
-    "$MVN" -B -s settings.xml -f "$BASE/$1/pom.xml" validate > "$BASE/$1.log" 2>&1
+    "$MVN" -B -s settings.xml -f "$BASE/$1/pom.xml" validate >"$BASE/$1.log" 2>&1
 }
 
 child formatted "$SPOTLESS"
@@ -102,9 +102,9 @@ if validate misformatted; then
     echo "FAULT a child naming spotless-maven-plugin validated a misformatted file; asked 'validate', got exit 0:"
     cat "$BASE/misformatted.log"
     FAULTS=$((FAULTS + 1))
-elif grep -q 'spotless-maven-plugin.*had format violations' "$BASE/misformatted.log" \
-        && grep -q 'src/main/java/example/Misformatted.java' "$BASE/misformatted.log" \
-        && ! grep -q 'src/main/java/example/Formatted.java' "$BASE/misformatted.log"; then
+elif grep -q 'spotless-maven-plugin.*had format violations' "$BASE/misformatted.log" &&
+    grep -q 'src/main/java/example/Misformatted.java' "$BASE/misformatted.log" &&
+    ! grep -q 'src/main/java/example/Formatted.java' "$BASE/misformatted.log"; then
     echo "OK    a child naming spotless-maven-plugin fails 'validate' on a misformatted file, naming it alone"
 else
     echo "FAULT 'validate' failed, but not by spotless naming Misformatted.java alone; got:"
@@ -122,4 +122,7 @@ else
     FAULTS=$((FAULTS + 1))
 fi
 
-[ "$FAULTS" -eq 0 ] || { echo "FAULT $FAULTS of 3 cases"; exit 1; }
+[ "$FAULTS" -eq 0 ] || {
+    echo "FAULT $FAULTS of 3 cases"
+    exit 1
+}

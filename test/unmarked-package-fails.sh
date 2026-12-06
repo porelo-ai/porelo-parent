@@ -18,11 +18,11 @@ child() {
     mkdir -p "$BASE/$1/src/main/java/org/fuin/porelo/example" "$BASE/$1/.mvn"
     for package in api file main model parser processing tree util; do
         echo "--add-exports jdk.compiler/com.sun.tools.javac.$package=ALL-UNNAMED"
-    done > "$BASE/$1/.mvn/jvm.config"
+    done >"$BASE/$1/.mvn/jvm.config"
     for package in code comp; do
         echo "--add-opens jdk.compiler/com.sun.tools.javac.$package=ALL-UNNAMED"
-    done >> "$BASE/$1/.mvn/jvm.config"
-    cat > "$BASE/$1/pom.xml" <<EOF
+    done >>"$BASE/$1/.mvn/jvm.config"
+    cat >"$BASE/$1/pom.xml" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0">
     <modelVersion>4.0.0</modelVersion>
@@ -47,7 +47,7 @@ EOF
 
 # marked NAME: the child's package carries @NullMarked.
 marked() {
-    cat > "$BASE/$1/src/main/java/org/fuin/porelo/example/package-info.java" <<'EOF'
+    cat >"$BASE/$1/src/main/java/org/fuin/porelo/example/package-info.java" <<'EOF'
 /** An example package, marked. */
 @NullMarked
 package org.fuin.porelo.example;
@@ -58,7 +58,7 @@ EOF
 
 # unsafe NAME: a method that dereferences a result declared @Nullable.
 unsafe() {
-    cat > "$BASE/$1/src/main/java/org/fuin/porelo/example/Lookup.java" <<'EOF'
+    cat >"$BASE/$1/src/main/java/org/fuin/porelo/example/Lookup.java" <<'EOF'
 package org.fuin.porelo.example;
 
 import org.jspecify.annotations.Nullable;
@@ -82,7 +82,7 @@ EOF
 
 # safe NAME: the same method, asking first.
 safe() {
-    cat > "$BASE/$1/src/main/java/org/fuin/porelo/example/Lookup.java" <<'EOF'
+    cat >"$BASE/$1/src/main/java/org/fuin/porelo/example/Lookup.java" <<'EOF'
 package org.fuin.porelo.example;
 
 import org.jspecify.annotations.Nullable;
@@ -107,7 +107,7 @@ EOF
 
 # compile NAME: runs 'compile' on the child, its output in $BASE/NAME.log; the exit code is Maven's.
 compile() {
-    "$MVN" -B -s settings.xml -f "$BASE/$1/pom.xml" compile > "$BASE/$1.log" 2>&1
+    "$MVN" -B -s settings.xml -f "$BASE/$1/pom.xml" compile >"$BASE/$1.log" 2>&1
 }
 
 # refused NAME WHAT: the child must fail to compile, by NullAway naming Lookup.java.
@@ -144,4 +144,7 @@ else
     FAULTS=$((FAULTS + 1))
 fi
 
-[ "$FAULTS" -eq 0 ] || { echo "FAULT $FAULTS of 3 cases"; exit 1; }
+[ "$FAULTS" -eq 0 ] || {
+    echo "FAULT $FAULTS of 3 cases"
+    exit 1
+}

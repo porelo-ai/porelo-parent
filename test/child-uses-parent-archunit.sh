@@ -11,7 +11,7 @@ VERSION="$(sed -n 's|^    <version>\(.*\)</version>$|\1|p' pom.xml | head -1)"
 WORK="$ROOT/target/child-uses-parent-archunit"
 rm -rf "$WORK"
 mkdir -p "$WORK/other-bom" "$WORK/child"
-cat > "$WORK/pom.xml" <<EOF
+cat >"$WORK/pom.xml" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0">
     <modelVersion>4.0.0</modelVersion>
@@ -25,7 +25,7 @@ cat > "$WORK/pom.xml" <<EOF
     </modules>
 </project>
 EOF
-cat > "$WORK/other-bom/pom.xml" <<EOF
+cat >"$WORK/other-bom/pom.xml" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0">
     <modelVersion>4.0.0</modelVersion>
@@ -49,7 +49,7 @@ cat > "$WORK/other-bom/pom.xml" <<EOF
     </dependencyManagement>
 </project>
 EOF
-cat > "$WORK/child/pom.xml" <<EOF
+cat >"$WORK/child/pom.xml" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0">
     <modelVersion>4.0.0</modelVersion>

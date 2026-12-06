@@ -213,6 +213,11 @@ jobs:
           path: ~/.cache/porelo-pinned/shfmt
           key: pinned-shfmt-${{ hashFiles('pins/shfmt') }}
 
+      # The parent's own scripts are formatted as its children's are; the shared porelo-fetch scripts are the channel's
+      # copy, which check-shared holds byte for byte.
+      - name: The parent's own scripts are formatted
+        run: git ls-files '*.sh' ':!:.github/actions/porelo-fetch/' | xargs shfmt -d
+
       # A child that names spotless-maven-plugin fails 'validate' on a misformatted shell script.
       - name: A misformatted shell script fails validate
         run: test/misformatted-shell-fails.sh
