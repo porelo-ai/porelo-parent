@@ -151,6 +151,10 @@ jobs:
       - name: An unmarked package is checked for nullness
         run: test/unmarked-package-fails.sh
 
+      # Error Prone's Finally check is an error: a return from a finally block fails to compile.
+      - name: A return from a finally block fails the compile
+        run: test/finally-return-fails.sh
+
       # The shfmt the pom pins, which Spotless does not download, kept by the digest its release names: fetched only on
       # a miss, and checked against the digest after a hit too. A moved pin gives a new key; the old entry is read no
       # more and GitHub drops it seven days after its last read.

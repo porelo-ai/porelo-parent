@@ -18,6 +18,9 @@ repository whose code lies under another package names it in that property, sinc
 packages are checked and nothing warns; `nullaway.args` takes further options. A library jar's class under those
 packages counts as annotated too, so its unannotated returns are taken as non-null.
 
+Error Prone runs with every check off except NullAway and Finally, both errors: a `return`, `throw`, `break` or
+`continue` that leaves a `finally` block fails the compile of main code, naming the file and line.
+
 ## Dependency bans
 
 Five bans keep a module from naming what it may reach only through an interface. Each is off until a repository

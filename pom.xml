@@ -237,7 +237,8 @@
                     </configuration>
                 </plugin>
 
-                <!-- NullAway makes a broken nullness contract a compile error in every package under
+                <!-- Error Prone's Finally check makes a return, throw, break or continue that leaves a finally block a compile
+                     error, and NullAway makes a broken nullness contract one in every package under
                      nullaway.annotated.packages, marked @NullMarked or not, in main code only: tests pass null on
                      purpose. Error Prone needs the javac exports a repository's .mvn/jvm.config opens. The lists
                      append, so a module that adds a processor keeps these. -->
@@ -255,7 +256,7 @@
                                 <compilerArgs combine.children="append">
                                     <arg>-XDcompilePolicy=simple</arg>
                                     <arg>--should-stop=ifError=FLOW</arg>
-                                    <arg>-Xplugin:ErrorProne -XepDisableAllChecks -Xep:NullAway:ERROR -XepOpt:NullAway:AnnotatedPackages=${nullaway.annotated.packages} ${nullaway.args}</arg>
+                                    <arg>-Xplugin:ErrorProne -XepDisableAllChecks -Xep:Finally:ERROR -Xep:NullAway:ERROR -XepOpt:NullAway:AnnotatedPackages=${nullaway.annotated.packages} ${nullaway.args}</arg>
                                 </compilerArgs>
                                 <annotationProcessorPaths combine.children="append">
                                     <path>
