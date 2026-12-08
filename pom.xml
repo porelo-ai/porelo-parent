@@ -960,7 +960,7 @@
                                         <porelo.acceptance.key>${porelo.acceptance.key}</porelo.acceptance.key>
                                         <!-- Repository-relative, so an annotation lands on the feature file. -->
                                         <porelo.acceptance.features>src/acceptance/resources/</porelo.acceptance.features>
-                                        <cucumber.plugin>pretty, html:target/acceptance.html, json:target/acceptance.json, org.fuin.porelo.acceptance.GitHubReport</cucumber.plugin>
+                                        <cucumber.plugin>pretty, html:target/acceptance.html, json:target/acceptance.json</cucumber.plugin>
                                         <porelo.agent.name>${porelo.agent.name}</porelo.agent.name>
                                         <porelo.agent.label>${porelo.agent.label}</porelo.agent.label>
                                         <porelo.agent.package>${porelo.agent.package}</porelo.agent.package>

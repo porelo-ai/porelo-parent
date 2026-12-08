@@ -113,8 +113,7 @@ expected = {
     "porelo.acceptance.as": "as.invalid",
     "porelo.acceptance.key": "/nonexistent/acceptance-key",
     "porelo.acceptance.features": "src/acceptance/resources/",
-    "cucumber.plugin": "pretty, html:target/acceptance.html, json:target/acceptance.json,"
-    " org.fuin.porelo.acceptance.GitHubReport",
+    "cucumber.plugin": "pretty, html:target/acceptance.html, json:target/acceptance.json",
     "porelo.agent.name": "stub",
     "porelo.agent.label": "Stub",
     "porelo.agent.package": "porelo-agent-stub",
