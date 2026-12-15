@@ -9,6 +9,10 @@ Porelo Parent POM
 
 [Contributing](CONTRIBUTING.md), and [reporting a vulnerability](SECURITY.md).
 
+Its own Maven build uses nothing of another Porelo repository. It pins the build tools `porelo-machines` and
+`porelo-release` from `porelo-buildtools` (`porelo.buildtools.version`) for its children, and its workflows run them
+through the profile `ci-tools`.
+
 ## Nullness
 
 A module built on this parent has its main code checked by NullAway as a compile error, in every package under
@@ -36,7 +40,7 @@ ArchUnit is managed here at one version, `archunit.version`, ahead of any import
 
 ## Dependency bans
 
-Five bans keep a module from naming what it may reach only through an interface. Each is off until a repository
+Four bans keep a module from naming what it may reach only through an interface. Each is off until a repository
 sets its property to `false`, and a module that is an exception sets it back to `true` in its own pom, so the
 exceptions are a list of poms that only shrinks. A ban checks a module's own `<dependencies>`, never what they bring
 along, nor its plugins' dependencies or imported boms.
@@ -45,9 +49,8 @@ along, nor its plugins' dependencies or imported boms.
 |---|---|
 | `porelo.ban.forge-clients.skip` | `porelo-forge-client-*`: a forge is reached through its adapter |
 | `porelo.ban.git-tree.skip` | `porelo-organization-git-tree`: only what composes the program declares it |
-| `porelo.ban.planner-github-store.skip` | `porelo-planner-store-github`: reached through the store interface |
 | `porelo.ban.core-from-tools.skip` | any Porelo artifact but `porelo-wire` |
-| `porelo.ban.core-from-agents.skip` | any Porelo artifact but `porelo-agent-api`, `porelo-wire`, and `porelo-acceptance-kit` in test scope |
+| `porelo.ban.core-from-agents.skip` | any Porelo artifact but `porelo-agent-api`, `porelo-agent-support`, `porelo-agent-wire`, `porelo-wire`, and `porelo-acceptance-kit` in test scope |
 
 ## Publishing a snapshot
 

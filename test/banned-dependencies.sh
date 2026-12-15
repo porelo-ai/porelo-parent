@@ -72,6 +72,8 @@ validate() {
 module git-tree porelo-organization-git-tree "" ""
 module wire porelo-wire "" ""
 module agent-api porelo-agent-api "" ""
+module agent-support porelo-agent-support "" ""
+module agent-wire porelo-agent-wire "" ""
 module kit porelo-acceptance-kit "" ""
 module core porelo-core "" ""
 module user user "" "$(dependency porelo-organization-git-tree)"
@@ -129,13 +131,32 @@ validate agent || {
 }
 echo "OK    an agent on the agent API, the wire and the kit in test scope validates"
 
+# The code the agents share and the provider usage reader are an agent's allowed dependencies too.
+module agent agent "" "$(dependency porelo-agent-api)$(dependency porelo-agent-support)"
+reactor "$AGENTS_ON" agent-api agent-support agent
+validate agent-support || {
+    cat "$CHILD/agent-support.log"
+    echo "FAULT an agent on porelo-agent-support did not validate"
+    exit 1
+}
+echo "OK    an agent on the agents' shared code validates"
+
+module agent agent "" "$(dependency porelo-agent-api)$(dependency porelo-agent-wire)"
+reactor "$AGENTS_ON" agent-api agent-wire agent
+validate agent-wire || {
+    cat "$CHILD/agent-wire.log"
+    echo "FAULT an agent on porelo-agent-wire did not validate"
+    exit 1
+}
+echo "OK    an agent on the provider usage reader validates"
+
 module agent agent "" "$(dependency porelo-acceptance-kit)"
 reactor "$AGENTS_ON" kit agent
 if validate agent-kit; then
     echo "FAULT an agent with porelo-acceptance-kit outside test scope validated"
     exit 1
 fi
-grep -q 'porelo-agent-api and porelo-wire' "$CHILD/agent-kit.log" || {
+grep -q 'An agent builds only against' "$CHILD/agent-kit.log" || {
     cat "$CHILD/agent-kit.log"
     echo "FAULT validate failed for an agent with the kit outside test scope, but not with the ban's message"
     exit 1
@@ -148,9 +169,14 @@ if validate agent-core; then
     echo "FAULT an agent that names porelo-core validated with its ban on"
     exit 1
 fi
-grep -q 'porelo-agent-api and porelo-wire' "$CHILD/agent-core.log" || {
+grep -q 'An agent builds only against' "$CHILD/agent-core.log" || {
     cat "$CHILD/agent-core.log"
     echo "FAULT validate failed for an agent naming porelo-core, but not with the ban's message"
+    exit 1
+}
+grep -q 'porelo-agent-support' "$CHILD/agent-core.log" || {
+    cat "$CHILD/agent-core.log"
+    echo "FAULT the agent ban's message does not name porelo-agent-support among what an agent may use"
     exit 1
 }
 echo "OK    an agent that names Porelo's core fails with the ban's message"
@@ -174,7 +200,6 @@ banned() {
 }
 
 banned forge porelo.ban.forge-clients.skip 'behind a forge adapter' forge-client porelo-forge-client-github
-banned store porelo.ban.planner-github-store.skip 'through the store interface' store porelo-planner-store-github
 banned tool porelo.ban.core-from-tools.skip 'over the wire alone' core porelo-core
 
 module tool tool "" "$(dependency porelo-wire)"
@@ -187,8 +212,8 @@ validate tool-wire || {
 echo "OK    a tool on the wire alone validates"
 
 # Every ban left at its default: a module naming every banned artifact validates.
-module all all "" "$(dependency porelo-organization-git-tree)$(dependency porelo-forge-client-github)$(dependency porelo-planner-store-github)$(dependency porelo-core)"
-reactor "" git-tree forge-client store core all
+module all all "" "$(dependency porelo-organization-git-tree)$(dependency porelo-forge-client-github)$(dependency porelo-core)"
+reactor "" git-tree forge-client core all
 validate all || {
     cat "$CHILD/all.log"
     echo "FAULT a module naming every banned artifact did not validate with every ban at its default"

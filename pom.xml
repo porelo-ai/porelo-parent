@@ -5,7 +5,9 @@
 
     <!-- The one parent every Porelo Maven repository takes: what they share, named once. It names no parent of its
          own, so a repository needs nothing else before it can build, and it is the first thing a release chain
-         publishes. It uses nothing of another Porelo repository - not the build tools, not porelo-bom. -->
+         publishes. Its own Maven build uses nothing of another Porelo repository, not porelo-bom; it pins the build tools
+         porelo-machines and porelo-release for its children and for its workflows' ci-tools profile, which nothing
+         in its own Maven build resolves. -->
 
     <modelVersion>4.0.0</modelVersion>
 
@@ -62,7 +64,6 @@
              Each ban checks a module's own dependencies, never what they bring along. -->
         <porelo.ban.forge-clients.skip>true</porelo.ban.forge-clients.skip>
         <porelo.ban.git-tree.skip>true</porelo.ban.git-tree.skip>
-        <porelo.ban.planner-github-store.skip>true</porelo.ban.planner-github-store.skip>
         <porelo.ban.core-from-tools.skip>true</porelo.ban.core-from-tools.skip>
         <porelo.ban.core-from-agents.skip>true</porelo.ban.core-from-agents.skip>
 
@@ -594,24 +595,6 @@
                         </configuration>
                     </execution>
                     <execution>
-                        <id>ban-planner-github-store</id>
-                        <goals>
-                            <goal>enforce</goal>
-                        </goals>
-                        <configuration>
-                            <skip>${porelo.ban.planner-github-store.skip}</skip>
-                            <rules>
-                                <bannedDependencies>
-                                    <searchTransitive>false</searchTransitive>
-                                    <excludes>
-                                        <exclude>org.fuin.porelo:porelo-planner-store-github</exclude>
-                                    </excludes>
-                                    <message>The planner's GitHub store is reached through the store interface, never named by another store.</message>
-                                </bannedDependencies>
-                            </rules>
-                        </configuration>
-                    </execution>
-                    <execution>
                         <id>ban-core-from-tools</id>
                         <goals>
                             <goal>enforce</goal>
@@ -647,10 +630,12 @@
                                     </excludes>
                                     <includes>
                                         <include>org.fuin.porelo:porelo-agent-api</include>
+                                        <include>org.fuin.porelo:porelo-agent-support</include>
+                                        <include>org.fuin.porelo:porelo-agent-wire</include>
                                         <include>org.fuin.porelo:porelo-wire</include>
                                         <include>org.fuin.porelo:porelo-acceptance-kit:*:*:test</include>
                                     </includes>
-                                    <message>An agent builds only against porelo-agent-api and porelo-wire, with porelo-acceptance-kit in test scope.</message>
+                                    <message>An agent builds only against porelo-agent-api, porelo-agent-support, porelo-agent-wire and porelo-wire, with porelo-acceptance-kit in test scope.</message>
                                 </bannedDependencies>
                             </rules>
                         </configuration>
