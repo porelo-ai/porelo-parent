@@ -49,8 +49,8 @@ along, nor its plugins' dependencies or imported boms.
 |---|---|
 | `porelo.ban.forge-clients.skip` | `porelo-forge-client-*`: a forge is reached through its adapter |
 | `porelo.ban.git-tree.skip` | `porelo-organization-git-tree`: only what composes the program declares it |
-| `porelo.ban.core-from-tools.skip` | any Porelo artifact but `porelo-wire` |
-| `porelo.ban.core-from-agents.skip` | any Porelo artifact but `porelo-agent-api`, `porelo-agent-support`, `porelo-agent-wire`, `porelo-wire`, and `porelo-acceptance-kit` in test scope |
+| `porelo.ban.core-from-tools.skip` | any Porelo artifact but `porelo-wire`, `porelo-wire-varlink`, `porelo-wire-adapter` and `porelo-tasks-contract` |
+| `porelo.ban.core-from-agents.skip` | any Porelo artifact but `porelo-agent-api`, `porelo-agent-support`, `porelo-agent-wire`, `porelo-wire`, `porelo-wire-adapter`, `porelo-wire-varlink`, and `porelo-acceptance-kit` in test scope |
 
 ## Publishing a snapshot
 

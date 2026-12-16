@@ -71,6 +71,9 @@ validate() {
 # Stand-ins for the banned and the allowed artifacts, built in the same reactor so nothing is downloaded.
 module git-tree porelo-organization-git-tree "" ""
 module wire porelo-wire "" ""
+module wire-varlink porelo-wire-varlink "" ""
+module wire-adapter porelo-wire-adapter "" ""
+module tasks-contract porelo-tasks-contract "" ""
 module agent-api porelo-agent-api "" ""
 module agent-support porelo-agent-support "" ""
 module agent-wire porelo-agent-wire "" ""
@@ -150,6 +153,23 @@ validate agent-wire || {
 }
 echo "OK    an agent on the provider usage reader validates"
 
+module agent agent "" "$(dependency porelo-agent-api)$(dependency porelo-wire-adapter)$(dependency porelo-wire-varlink)"
+reactor "$AGENTS_ON" agent-api wire-adapter wire-varlink agent
+validate agent-wire-modules || {
+    cat "$CHILD/agent-wire-modules.log"
+    echo "FAULT an agent on porelo-wire-adapter and porelo-wire-varlink did not validate"
+    exit 1
+}
+echo "OK    an agent on the adapter protocol and the varlink transport validates"
+
+module agent agent "" "$(dependency porelo-tasks-contract)"
+reactor "$AGENTS_ON" tasks-contract agent
+if validate agent-tasks-contract; then
+    echo "FAULT an agent that names porelo-tasks-contract validated with its ban on"
+    exit 1
+fi
+echo "OK    an agent that names the daemon's contract fails"
+
 module agent agent "" "$(dependency porelo-acceptance-kit)"
 reactor "$AGENTS_ON" kit agent
 if validate agent-kit; then
@@ -210,6 +230,15 @@ validate tool-wire || {
     exit 1
 }
 echo "OK    a tool on the wire alone validates"
+
+module tool tool "" "$(dependency porelo-wire-varlink)$(dependency porelo-wire-adapter)$(dependency porelo-tasks-contract)"
+reactor "<porelo.ban.core-from-tools.skip>false</porelo.ban.core-from-tools.skip>" wire-varlink wire-adapter tasks-contract tool
+validate tool-wire-modules || {
+    cat "$CHILD/tool-wire-modules.log"
+    echo "FAULT a tool on porelo-wire-varlink, porelo-wire-adapter and porelo-tasks-contract did not validate"
+    exit 1
+}
+echo "OK    a tool on the varlink transport, the adapter protocol and the daemon's contract validates"
 
 # Every ban left at its default: a module naming every banned artifact validates.
 module all all "" "$(dependency porelo-organization-git-tree)$(dependency porelo-forge-client-github)$(dependency porelo-core)"

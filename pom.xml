@@ -609,8 +609,11 @@
                                     </excludes>
                                     <includes>
                                         <include>org.fuin.porelo:porelo-wire</include>
+                                        <include>org.fuin.porelo:porelo-wire-varlink</include>
+                                        <include>org.fuin.porelo:porelo-wire-adapter</include>
+                                        <include>org.fuin.porelo:porelo-tasks-contract</include>
                                     </includes>
-                                    <message>A tool beside Porelo talks to it over the wire alone: of Porelo's own artifacts it depends on porelo-wire only.</message>
+                                    <message>A tool beside Porelo talks to it over the wire alone: of Porelo's own artifacts it depends on porelo-wire, porelo-wire-varlink, porelo-wire-adapter and porelo-tasks-contract only.</message>
                                 </bannedDependencies>
                             </rules>
                         </configuration>
@@ -633,9 +636,11 @@
                                         <include>org.fuin.porelo:porelo-agent-support</include>
                                         <include>org.fuin.porelo:porelo-agent-wire</include>
                                         <include>org.fuin.porelo:porelo-wire</include>
+                                        <include>org.fuin.porelo:porelo-wire-adapter</include>
+                                        <include>org.fuin.porelo:porelo-wire-varlink</include>
                                         <include>org.fuin.porelo:porelo-acceptance-kit:*:*:test</include>
                                     </includes>
-                                    <message>An agent builds only against porelo-agent-api, porelo-agent-support, porelo-agent-wire and porelo-wire, with porelo-acceptance-kit in test scope.</message>
+                                    <message>An agent builds only against porelo-agent-api, porelo-agent-support, porelo-agent-wire, porelo-wire, porelo-wire-adapter and porelo-wire-varlink, with porelo-acceptance-kit in test scope.</message>
                                 </bannedDependencies>
                             </rules>
                         </configuration>
