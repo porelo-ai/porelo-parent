@@ -71,9 +71,10 @@ validate() {
 # Stand-ins for the banned and the allowed artifacts, built in the same reactor so nothing is downloaded.
 module git-tree porelo-organization-git-tree "" ""
 module wire porelo-wire "" ""
-module wire-varlink porelo-wire-varlink "" ""
 module wire-adapter porelo-wire-adapter "" ""
-module tasks-contract porelo-tasks-contract "" ""
+for contracts in base http daemon adapter messaging planner http-stand-in; do
+    module "contracts-$contracts" "porelo-contracts-$contracts" "" ""
+done
 module agent-api porelo-agent-api "" ""
 module agent-support porelo-agent-support "" ""
 module agent-wire porelo-agent-wire "" ""
@@ -153,22 +154,27 @@ validate agent-wire || {
 }
 echo "OK    an agent on the provider usage reader validates"
 
-module agent agent "" "$(dependency porelo-agent-api)$(dependency porelo-wire-adapter)$(dependency porelo-wire-varlink)"
-reactor "$AGENTS_ON" agent-api wire-adapter wire-varlink agent
+module agent agent "" "$(dependency porelo-agent-api)$(dependency porelo-wire-adapter)$(dependency porelo-contracts-base)"
+reactor "$AGENTS_ON" agent-api wire-adapter contracts-base agent
 validate agent-wire-modules || {
     cat "$CHILD/agent-wire-modules.log"
-    echo "FAULT an agent on porelo-wire-adapter and porelo-wire-varlink did not validate"
+    echo "FAULT an agent on porelo-wire-adapter and porelo-contracts-base did not validate"
     exit 1
 }
-echo "OK    an agent on the adapter protocol and the varlink transport validates"
+echo "OK    an agent on the adapter protocol and the contracts' base validates"
 
-module agent agent "" "$(dependency porelo-tasks-contract)"
-reactor "$AGENTS_ON" tasks-contract agent
-if validate agent-tasks-contract; then
-    echo "FAULT an agent that names porelo-tasks-contract validated with its ban on"
+module agent agent "" "$(dependency porelo-contracts-daemon)"
+reactor "$AGENTS_ON" contracts-daemon agent
+if validate agent-contracts-daemon; then
+    echo "FAULT an agent that names porelo-contracts-daemon validated with its ban on"
     exit 1
 fi
-echo "OK    an agent that names the daemon's contract fails"
+grep -q 'An agent builds only against' "$CHILD/agent-contracts-daemon.log" || {
+    cat "$CHILD/agent-contracts-daemon.log"
+    echo "FAULT validate failed for an agent naming porelo-contracts-daemon, but not with the ban's message"
+    exit 1
+}
+echo "OK    an agent that names the daemon's contract fails with the ban's message"
 
 module agent agent "" "$(dependency porelo-acceptance-kit)"
 reactor "$AGENTS_ON" kit agent
@@ -220,7 +226,7 @@ banned() {
 }
 
 banned forge porelo.ban.forge-clients.skip 'behind a forge adapter' forge-client porelo-forge-client-github
-banned tool porelo.ban.core-from-tools.skip 'over the wire alone' core porelo-core
+banned tool porelo.ban.core-from-tools.skip 'through its written contracts alone' core porelo-core
 
 module tool tool "" "$(dependency porelo-wire)"
 reactor "<porelo.ban.core-from-tools.skip>false</porelo.ban.core-from-tools.skip>" wire tool
@@ -231,14 +237,29 @@ validate tool-wire || {
 }
 echo "OK    a tool on the wire alone validates"
 
-module tool tool "" "$(dependency porelo-wire-varlink)$(dependency porelo-wire-adapter)$(dependency porelo-tasks-contract)"
-reactor "<porelo.ban.core-from-tools.skip>false</porelo.ban.core-from-tools.skip>" wire-varlink wire-adapter tasks-contract tool
-validate tool-wire-modules || {
-    cat "$CHILD/tool-wire-modules.log"
-    echo "FAULT a tool on porelo-wire-varlink, porelo-wire-adapter and porelo-tasks-contract did not validate"
+TOOLS_ON="<porelo.ban.core-from-tools.skip>false</porelo.ban.core-from-tools.skip>"
+module tool tool "" "$(dependency porelo-wire-adapter)$(dependency porelo-contracts-base)$(dependency porelo-contracts-http)$(dependency porelo-contracts-daemon)$(dependency porelo-contracts-adapter)$(dependency porelo-contracts-messaging)$(dependency porelo-contracts-planner)$(dependency porelo-contracts-http-stand-in '<scope>test</scope>')"
+reactor "$TOOLS_ON" wire-adapter contracts-base contracts-http contracts-daemon contracts-adapter contracts-messaging \
+    contracts-planner contracts-http-stand-in tool
+validate tool-contracts || {
+    cat "$CHILD/tool-contracts.log"
+    echo "FAULT a tool on porelo-wire-adapter and porelo-contracts' artifacts did not validate"
     exit 1
 }
-echo "OK    a tool on the varlink transport, the adapter protocol and the daemon's contract validates"
+echo "OK    a tool on the adapter protocol and the contracts, their stand-in in test scope, validates"
+
+module tool tool "" "$(dependency porelo-contracts-http-stand-in)"
+reactor "$TOOLS_ON" contracts-http-stand-in tool
+if validate tool-stand-in; then
+    echo "FAULT a tool with porelo-contracts-http-stand-in outside test scope validated"
+    exit 1
+fi
+grep -q 'through its written contracts alone' "$CHILD/tool-stand-in.log" || {
+    cat "$CHILD/tool-stand-in.log"
+    echo "FAULT validate failed for a tool with the stand-in outside test scope, but not with the ban's message"
+    exit 1
+}
+echo "OK    a tool with the stand-in outside test scope fails with the ban's message"
 
 # Every ban left at its default: a module naming every banned artifact validates.
 module all all "" "$(dependency porelo-organization-git-tree)$(dependency porelo-forge-client-github)$(dependency porelo-core)"
