@@ -795,6 +795,36 @@
 
         </profile>
 
+        <!-- The package architecture and the processor baseline of the machine that builds. On another
+             architecture they stay unset, rather than naming one the machine is not. -->
+        <profile>
+            <id>arch-amd64</id>
+            <activation>
+                <os>
+                    <arch>amd64</arch>
+                </os>
+            </activation>
+            <properties>
+                <porelo.arch.deb>amd64</porelo.arch.deb>
+                <porelo.arch.rpm>x86_64</porelo.arch.rpm>
+                <porelo.native.march>x86-64</porelo.native.march>
+            </properties>
+        </profile>
+
+        <profile>
+            <id>arch-aarch64</id>
+            <activation>
+                <os>
+                    <arch>aarch64</arch>
+                </os>
+            </activation>
+            <properties>
+                <porelo.arch.deb>arm64</porelo.arch.deb>
+                <porelo.arch.rpm>aarch64</porelo.arch.rpm>
+                <porelo.native.march>armv8-a</porelo.native.march>
+            </properties>
+        </profile>
+
         <!-- The Porelo tools on one classpath, for a workflow to run them from:
              'dependency:build-classpath -Pci-tools', then org.fuin.porelo.machines.Main and org.fuin.porelo.release.Main.
              Nothing in this pom's own build uses them. -->

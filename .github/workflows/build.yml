@@ -140,6 +140,10 @@ jobs:
       - name: A child can publish
         run: test/child-publishes.sh
 
+      # What a child reads for the architecture it builds on: both known sets, and none for another architecture.
+      - name: A child reads the machine's architecture
+        run: test/child-reads-architecture.sh
+
       # What a child inherits under the acceptance profile: the kit, and every agent value handed to the scenarios.
       - name: A child can run the acceptance suite
         run: test/child-runs-acceptance.sh

@@ -52,6 +52,19 @@ along, nor its plugins' dependencies or imported boms.
 | `porelo.ban.core-from-tools.skip` | any Porelo artifact but `porelo-wire`, `porelo-wire-adapter`, `porelo-contracts-base`, `porelo-contracts-http`, `porelo-contracts-daemon`, `porelo-contracts-adapter`, `porelo-contracts-messaging`, `porelo-contracts-planner`, and `porelo-contracts-http-stand-in` in test scope |
 | `porelo.ban.core-from-agents.skip` | any Porelo artifact but `porelo-agent-api`, `porelo-agent-support`, `porelo-agent-wire`, `porelo-wire`, `porelo-wire-adapter`, `porelo-contracts-base`, and `porelo-acceptance-kit` in test scope |
 
+## The building machine's architecture
+
+Three properties name the architecture of the machine a build runs on, so no repository keeps the values itself:
+
+| Property | amd64 | aarch64 |
+|---|---|---|
+| `porelo.arch.deb` | `amd64` | `arm64` |
+| `porelo.arch.rpm` | `x86_64` | `aarch64` |
+| `porelo.native.march` | `x86-64` | `armv8-a` |
+
+On another architecture they stay unset. This pom only names the values; the repository's own build puts them into
+its `-march` argument, package names and control files.
+
 ## Publishing a snapshot
 
 The Publish step deploys under the profile named by the forge's variable `PORELO_DEPLOY_PROFILE`, and refuses any
